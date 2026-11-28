@@ -81,3 +81,11 @@ class AssignmentSerializer(serializers.Serializer):
 
 class ResolutionSerializer(serializers.Serializer):
     work_notes = serializers.CharField(min_length=5, max_length=5000, trim_whitespace=True)
+
+class RequestSummarySerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    open = serializers.IntegerField()
+    assigned = serializers.IntegerField()
+    in_progress = serializers.IntegerField()
+    resolved = serializers.IntegerField()
+    closed = serializers.IntegerField()    

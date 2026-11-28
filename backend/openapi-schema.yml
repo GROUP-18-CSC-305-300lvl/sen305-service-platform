@@ -4,9 +4,63 @@ info:
   version: 1.0.0
   description: API for the enterprise service request and maintenance platform.
 paths:
-  /api/v1/requests/:
+  /api/v1/auth/token/:
+    post:
+      operationId: v1_auth_token_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/v1/auth/token/refresh/:
+    post:
+      operationId: v1_auth_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/categories/:
     get:
-      operationId: v1_requests_list
+      operationId: v1_categories_list
       parameters:
       - name: ordering
         required: false
@@ -29,6 +83,90 @@ paths:
       tags:
       - v1
       security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCategoryList'
+          description: ''
+  /api/v1/categories/{id}/:
+    get:
+      operationId: v1_categories_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this category.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/requests/:
+    get:
+      operationId: v1_requests_list
+      description: Requesters see their own requests and staff see all. Supports filtering
+        by status, priority and category, search, ordering and pagination.
+      summary: List requests visible to the current user
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: priority
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - assigned
+          - closed
+          - in_progress
+          - open
+          - resolved
+        description: |-
+          * `open` - Open
+          * `assigned` - Assigned
+          * `in_progress` - In progress
+          * `resolved` - Resolved
+          * `closed` - Closed
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
       - cookieAuth: []
       responses:
         '200':
@@ -39,6 +177,9 @@ paths:
           description: ''
     post:
       operationId: v1_requests_create
+      description: The requester is the signed-in user and the status always starts
+        as open.
+      summary: Create a request
       tags:
       - v1
       requestBody:
@@ -54,26 +195,33 @@ paths:
               $ref: '#/components/schemas/ServiceRequestWrite'
         required: true
       security:
+      - jwtAuth: []
       - cookieAuth: []
       responses:
         '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServiceRequestWrite'
+                $ref: '#/components/schemas/ServiceRequestRead'
           description: ''
+        '400':
+          description: Validation failed. The body lists the problems.
   /api/v1/requests/{id}/:
     get:
       operationId: v1_requests_retrieve
+      summary: Retrieve one request
       parameters:
       - in: path
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this service request.
         required: true
       tags:
       - v1
       security:
+      - jwtAuth: []
       - cookieAuth: []
       responses:
         '200':
@@ -82,13 +230,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ServiceRequestRead'
           description: ''
+        '404':
+          description: Request not found, or not visible to the current user.
     patch:
       operationId: v1_requests_partial_update
+      summary: Update approved request fields
       parameters:
       - in: path
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this service request.
         required: true
       tags:
       - v1
@@ -104,22 +257,32 @@ paths:
             schema:
               $ref: '#/components/schemas/PatchedServiceRequestWrite'
       security:
+      - jwtAuth: []
       - cookieAuth: []
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ServiceRequestWrite'
+                $ref: '#/components/schemas/ServiceRequestRead'
           description: ''
+        '400':
+          description: Validation failed. The body lists the problems.
+        '404':
+          description: Request not found, or not visible to the current user.
   /api/v1/requests/{id}/assign/:
     post:
       operationId: v1_requests_assign_create
+      description: Staff only. Creates or updates the work order and sets the request
+        to assigned in one transaction.
+      summary: Assign a technician
       parameters:
       - in: path
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this service request.
         required: true
       tags:
       - v1
@@ -127,15 +290,16 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ServiceRequestRead'
+              $ref: '#/components/schemas/Assignment'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ServiceRequestRead'
+              $ref: '#/components/schemas/Assignment'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ServiceRequestRead'
+              $ref: '#/components/schemas/Assignment'
         required: true
       security:
+      - jwtAuth: []
       - cookieAuth: []
       responses:
         '200':
@@ -144,14 +308,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/ServiceRequestRead'
           description: ''
+        '400':
+          description: Validation failed. The body lists the problems.
+        '403':
+          description: Staff access is required.
+        '404':
+          description: Request not found, or not visible to the current user.
   /api/v1/requests/{id}/comments/:
     post:
       operationId: v1_requests_comments_create
+      description: The author is the signed-in user. Comments added here are never
+        internal.
+      summary: Add a comment
       parameters:
       - in: path
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this service request.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommentCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommentCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+          description: ''
+        '400':
+          description: Validation failed. The body lists the problems.
+        '404':
+          description: Request not found, or not visible to the current user.
+  /api/v1/requests/{id}/internal-comments/:
+    post:
+      operationId: v1_requests_internal_comments_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this service request.
         required: true
       tags:
       - v1
@@ -168,6 +382,7 @@ paths:
               $ref: '#/components/schemas/ServiceRequestRead'
         required: true
       security:
+      - jwtAuth: []
       - cookieAuth: []
       responses:
         '200':
@@ -179,11 +394,16 @@ paths:
   /api/v1/requests/{id}/resolve/:
     post:
       operationId: v1_requests_resolve_create
+      description: Allowed for the assigned technician or staff. Completes the work
+        order and marks the request resolved in one transaction.
+      summary: Resolve a request
       parameters:
       - in: path
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this service request.
         required: true
       tags:
       - v1
@@ -191,15 +411,16 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ServiceRequestRead'
+              $ref: '#/components/schemas/Resolution'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ServiceRequestRead'
+              $ref: '#/components/schemas/Resolution'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ServiceRequestRead'
+              $ref: '#/components/schemas/Resolution'
         required: true
       security:
+      - jwtAuth: []
       - cookieAuth: []
       responses:
         '200':
@@ -208,8 +429,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/ServiceRequestRead'
           description: ''
+        '400':
+          description: Validation failed. The body lists the problems.
+        '403':
+          description: Only the assigned technician or staff may resolve.
+        '404':
+          description: Request not found, or not visible to the current user.
+  /api/v1/requests/summary/:
+    get:
+      operationId: v1_requests_summary_retrieve
+      description: Counts come from one database aggregation over the same user-scoped
+        queryset as the list endpoint.
+      summary: Request counts by status
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestSummary'
+          description: ''
 components:
   schemas:
+    Assignment:
+      type: object
+      properties:
+        technician_id:
+          type: integer
+      required:
+      - technician_id
     Category:
       type: object
       properties:
@@ -247,6 +499,38 @@ components:
       - created_at
       - id
       - is_internal
+    CommentCreate:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 2000
+          minLength: 3
+      required:
+      - body
+    PaginatedCategoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
     PaginatedServiceRequestReadList:
       type: object
       required:
@@ -287,6 +571,37 @@ components:
           type: integer
           maximum: 5
           minimum: 1
+    RequestSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        open:
+          type: integer
+        assigned:
+          type: integer
+        in_progress:
+          type: integer
+        resolved:
+          type: integer
+        closed:
+          type: integer
+      required:
+      - assigned
+      - closed
+      - in_progress
+      - open
+      - resolved
+      - total
+    Resolution:
+      type: object
+      properties:
+        work_notes:
+          type: string
+          maxLength: 5000
+          minLength: 5
+      required:
+      - work_notes
     ServiceRequestRead:
       type: object
       properties:
@@ -383,6 +698,38 @@ components:
         * `in_progress` - In progress
         * `resolved` - Resolved
         * `closed` - Closed
+    TokenObtainPair:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - password
+      - refresh
+      - username
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          writeOnly: true
+      required:
+      - access
+      - refresh
     UserSummary:
       type: object
       properties:
@@ -403,3 +750,7 @@ components:
       type: apiKey
       in: cookie
       name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
