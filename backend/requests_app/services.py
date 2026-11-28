@@ -29,8 +29,8 @@ def service_request_update(*, item, actor, category, title, description, locatio
     return locked
 
 @transaction.atomic
-def comment_create(*, item, author, body):
-    comment = Comment(service_request=item, author=author, body=body)
+def comment_create(*, item, author, body, is_internal=False):
+    comment = Comment(service_request=item, author=author, body=body, is_internal=is_internal)
     comment.full_clean()
     comment.save()
     return comment

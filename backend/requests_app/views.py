@@ -40,10 +40,14 @@ def request_detail(request, request_id):
    
     work_order = WorkOrder.objects.filter(service_request=item).select_related("technician").first()
     user = request.user
+
+    comments = item.comments.select_related("author").order_by("created_at")
+    if not request.user.is_staff:
+        comments = comments.filter(is_internal=False)
     
     return render(request, "requests_app/request_detail.html", {
         "item": item,
-        "comments": item.comments.select_related("author").order_by("created_at"),
+        "comments": comments,
         "comment_form": CommentForm(),
         "work_order": work_order,
         "can_assign": user.is_staff,

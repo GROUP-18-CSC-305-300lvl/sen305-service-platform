@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .models import Category, ServiceRequest
-from .permissions import IsRequestOwnerOrStaff
+from .permissions import IsRequestOwnerOrStaff, IsStaffForWorkflowActions
 from .selectors import service_request_filter, service_request_status_counts
 from .serializers import (
     AssignmentSerializer,
@@ -101,7 +101,7 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
         except DjangoValidationError as exc:
             return Response({"detail": exc.messages}, status=status.HTTP_400_BAD_REQUEST)
         item.refresh_from_db()
-        return Response(ServiceRequestReadSerializer(item).data)
+        return Response(ServiceRequestReadSerializer(item, context={"request": request}).data)
 
     @action(detail=True, methods=["post"], url_path="resolve")
     def resolve(self, request, pk=None):
@@ -116,11 +116,25 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
             )
         except DjangoValidationError as exc:
             return Response({"detail": exc.messages}, status=status.HTTP_400_BAD_REQUEST)
-        return Response(ServiceRequestReadSerializer(item).data)
+        return Response(ServiceRequestReadSerializer(item, context={"request": request}).data)
 
     @action(detail=False, methods=["get"], url_path="summary")
     def summary(self, request):
         return Response(service_request_status_counts(user=request.user))
+
+    @action( detail=True, methods=["post"], url_path="internal-comments", permission_classes=[IsAuthenticated, IsStaffForWorkflowActions],)
+    def add_internal_comment(self, request, pk=None):
+        item = self.get_object()
+        serializer = CommentCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        comment = comment_create(
+            item=item,
+            author=request.user,
+            is_internal=True,
+            **serializer.validated_data,
+        )
+        output = CommentSerializer(comment, context={"request": request})
+        return Response(output.data, status=status.HTTP_201_CREATED)
 
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Category.objects.filter(is_active=True).order_by("name")

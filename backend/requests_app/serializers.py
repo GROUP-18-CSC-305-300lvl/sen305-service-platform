@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 
 from .models import Category, Comment, ServiceRequest
 
@@ -35,7 +36,15 @@ class ServiceRequestReadSerializer(serializers.ModelSerializer):
     requester = UserSummarySerializer(read_only=True)
     category = CategorySerializer(read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
-    comments = CommentSerializer(many=True, read_only=True)
+    comments = serializers.SerializerMethodField()
+
+    @extend_schema_field(CommentSerializer(many=True))
+    def get_comments(self, obj):
+        request = self.context.get("request")
+        comments = obj.comments.all()
+        if not (request and request.user.is_staff):
+            comments = [c for c in comments if not c.is_internal]
+        return CommentSerializer(comments, many=True, context=self.context).data
 
     class Meta:
         model = ServiceRequest
@@ -43,7 +52,7 @@ class ServiceRequestReadSerializer(serializers.ModelSerializer):
             "id", "requester", "category", "title", "description",
             "location", "priority", "status", "status_display",
             "resolved_at", "created_at", "updated_at", "comments",
-        ]
+        ]    
 
 
 class ServiceRequestWriteSerializer(serializers.ModelSerializer):
