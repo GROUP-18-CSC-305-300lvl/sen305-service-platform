@@ -35,3 +35,15 @@ def service_request_summary(*, user):
         assigned=Count("id", filter=Q(status=ServiceRequest.Status.ASSIGNED)),
         resolved=Count("id", filter=Q(status=ServiceRequest.Status.RESOLVED)),
     )
+
+def service_request_status_counts(*, user):
+    queryset = service_request_list(user=user).order_by()
+    S = ServiceRequest.Status
+    return queryset.aggregate(
+        total=Count("id", distinct=True),
+        open=Count("id", filter=Q(status=S.OPEN), distinct=True),
+        assigned=Count("id", filter=Q(status=S.ASSIGNED), distinct=True),
+        in_progress=Count("id", filter=Q(status=S.IN_PROGRESS), distinct=True),
+        resolved=Count("id", filter=Q(status=S.RESOLVED), distinct=True),
+        closed=Count("id", filter=Q(status=S.CLOSED), distinct=True),
+    )

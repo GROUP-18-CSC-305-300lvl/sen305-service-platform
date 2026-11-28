@@ -5,11 +5,12 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import ServiceRequest
+from .models import Category, ServiceRequest
 from .permissions import IsRequestOwnerOrStaff
-from .selectors import service_request_filter
+from .selectors import service_request_filter, service_request_status_counts
 from .serializers import (
     AssignmentSerializer,
+    CategorySerializer,
     CommentCreateSerializer,
     CommentSerializer,
     ResolutionSerializer,
@@ -116,3 +117,12 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
         except DjangoValidationError as exc:
             return Response({"detail": exc.messages}, status=status.HTTP_400_BAD_REQUEST)
         return Response(ServiceRequestReadSerializer(item).data)
+
+    @action(detail=False, methods=["get"], url_path="summary")
+    def summary(self, request):
+        return Response(service_request_status_counts(user=request.user))
+
+class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Category.objects.filter(is_active=True).order_by("name")
+    serializer_class = CategorySerializer
+    permission_classes = [IsAuthenticated]    
