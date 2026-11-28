@@ -1,0 +1,405 @@
+openapi: 3.0.3
+info:
+  title: VUA ServiceDesk API
+  version: 1.0.0
+  description: API for the enterprise service request and maintenance platform.
+paths:
+  /api/v1/requests/:
+    get:
+      operationId: v1_requests_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedServiceRequestReadList'
+          description: ''
+    post:
+      operationId: v1_requests_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestWrite'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestWrite'
+          description: ''
+  /api/v1/requests/{id}/:
+    get:
+      operationId: v1_requests_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestRead'
+          description: ''
+    patch:
+      operationId: v1_requests_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceRequestWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceRequestWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedServiceRequestWrite'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestWrite'
+          description: ''
+  /api/v1/requests/{id}/assign/:
+    post:
+      operationId: v1_requests_assign_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestRead'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestRead'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestRead'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestRead'
+          description: ''
+  /api/v1/requests/{id}/comments/:
+    post:
+      operationId: v1_requests_comments_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestRead'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestRead'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestRead'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestRead'
+          description: ''
+  /api/v1/requests/{id}/resolve/:
+    post:
+      operationId: v1_requests_resolve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestRead'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestRead'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestRead'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequestRead'
+          description: ''
+components:
+  schemas:
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+      required:
+      - id
+      - name
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        body:
+          type: string
+        is_internal:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - body
+      - created_at
+      - id
+      - is_internal
+    PaginatedServiceRequestReadList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceRequestRead'
+    PatchedServiceRequestWrite:
+      type: object
+      properties:
+        category:
+          type: integer
+        title:
+          type: string
+          maxLength: 160
+        description:
+          type: string
+        location:
+          type: string
+          maxLength: 160
+        priority:
+          type: integer
+          maximum: 5
+          minimum: 1
+    ServiceRequestRead:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        requester:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/Category'
+          readOnly: true
+        title:
+          type: string
+          maxLength: 160
+        description:
+          type: string
+        location:
+          type: string
+          maxLength: 160
+        priority:
+          type: integer
+          maximum: 5
+          minimum: 1
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        status_display:
+          type: string
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+          readOnly: true
+      required:
+      - category
+      - comments
+      - created_at
+      - description
+      - id
+      - location
+      - requester
+      - status_display
+      - title
+      - updated_at
+    ServiceRequestWrite:
+      type: object
+      properties:
+        category:
+          type: integer
+        title:
+          type: string
+          maxLength: 160
+        description:
+          type: string
+        location:
+          type: string
+          maxLength: 160
+        priority:
+          type: integer
+          maximum: 5
+          minimum: 1
+      required:
+      - category
+      - description
+      - location
+      - title
+    StatusEnum:
+      enum:
+      - open
+      - assigned
+      - in_progress
+      - resolved
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `assigned` - Assigned
+        * `in_progress` - In progress
+        * `resolved` - Resolved
+        * `closed` - Closed
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+      required:
+      - id
+      - username
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
