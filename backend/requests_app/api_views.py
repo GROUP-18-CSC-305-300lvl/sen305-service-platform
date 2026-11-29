@@ -6,7 +6,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from .models import Category, ServiceRequest
-from .permissions import IsRequestOwnerOrStaff, IsStaffForWorkflowActions
+from .permissions import (
+    IsAssignedTechnicianOrStaff,
+    IsRequestOwnerOrStaff,
+    IsStaffForWorkflowActions,
+    IsStaffUser,
+)
 from .selectors import service_request_filter, service_request_status_counts
 from .serializers import (
     AssignmentSerializer,
@@ -196,6 +201,15 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
         )
         output = CommentSerializer(comment, context={"request": request})
         return Response(output.data, status=status.HTTP_201_CREATED)
+
+    def get_permissions(self):
+        if self.action in {"assign", "add_internal_comment"}:
+            classes = [IsAuthenticated, IsStaffUser]
+        elif self.action == "resolve":
+            classes = [IsAuthenticated, IsAssignedTechnicianOrStaff]
+        else:
+            classes = self.permission_classes
+        return [permission() for permission in classes]
 
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Category.objects.filter(is_active=True).order_by("name")

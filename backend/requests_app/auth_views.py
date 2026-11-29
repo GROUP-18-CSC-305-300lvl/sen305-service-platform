@@ -7,10 +7,12 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .auth_serializers import CurrentUserSerializer, ServiceDeskTokenObtainPairSerializer
+from .throttles import LoginRateThrottle
 
 
 class ServiceDeskTokenObtainPairView(TokenObtainPairView):
     serializer_class = ServiceDeskTokenObtainPairSerializer
+    throttle_classes = [LoginRateThrottle]
 
 
 class CurrentUserView(APIView):
@@ -37,4 +39,4 @@ class LogoutView(APIView):
                 {"detail": "Refresh token is invalid or already revoked."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(status=status.HTTP_204_NO_CONTENT)    
