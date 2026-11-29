@@ -10,8 +10,8 @@ from rest_framework_simplejwt.token_blacklist.models import (
     BlacklistedToken,
     OutstandingToken,
 )
-
-from .auth_serializers import CurrentUserSerializer, ServiceDeskTokenObtainPairSerializer, ChangePasswordSerializer
+from drf_spectacular.utils import OpenApiResponse, extend_schema
+from .auth_serializers import CurrentUserSerializer, ServiceDeskTokenObtainPairSerializer, ChangePasswordSerializer, LogoutSerializer
 from .throttles import LoginRateThrottle
 
 
@@ -23,6 +23,10 @@ class ServiceDeskTokenObtainPairView(TokenObtainPairView):
 class CurrentUserView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Current user",
+        responses={200: CurrentUserSerializer, 401: OpenApiResponse(description="Not authenticated.")},
+    )
     def get(self, request):
         return Response(CurrentUserSerializer(request.user).data)
 
@@ -30,6 +34,15 @@ class CurrentUserView(APIView):
 class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Log out by revoking the refresh token",
+        request=LogoutSerializer,
+        responses={
+            204: None,
+            400: OpenApiResponse(description="Refresh token missing, invalid or already revoked."),
+            401: OpenApiResponse(description="Not authenticated."),
+        },
+    )
     def post(self, request):
         refresh_value = request.data.get("refresh")
         if not refresh_value:
@@ -49,6 +62,15 @@ class LogoutView(APIView):
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="Change password",
+        request=ChangePasswordSerializer,
+        responses={
+            200: OpenApiResponse(description="Password changed; all refresh tokens revoked."),
+            400: OpenApiResponse(description="Validation failed."),
+            401: OpenApiResponse(description="Not authenticated."),
+        },
+    )
     def post(self, request):
         serializer = ChangePasswordSerializer(
             data=request.data, context={"request": request}

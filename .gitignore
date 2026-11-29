@@ -25,3 +25,7 @@ media/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+cookies*.txt
+login*.html
+tok*.json

@@ -25,6 +25,23 @@
       <button id="assigned-button" hidden>Assigned to me</button>
       <p id="api-message" role="status"></p>
       <ul id="request-list"></ul>
+      <h2>New request</h2>
+      <form id="request-form">
+        <label>Category <select id="category"></select></label>
+        <label>Title <input id="title"></label>
+        <label>Description <input id="description"></label>
+        <label>Location <input id="location"></label>
+        <label>Priority (1 to 5) <input id="priority" type="number" value="3"></label>
+        <button type="submit">Create request</button>
+      </form>
+      <p id="form-message" role="alert" class="error"></p>
+
+      <h2>Look up a request</h2>
+      <form id="lookup-form">
+        <label>Request ID <input id="lookup-id"></label>
+        <button type="submit">Look up</button>
+      </form>
+      <p id="lookup-message" role="status"></p>
     </section>
   </main>
   <script src="app.js"></script>

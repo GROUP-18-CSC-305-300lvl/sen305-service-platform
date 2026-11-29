@@ -51,3 +51,6 @@ class ChangePasswordSerializer(serializers.Serializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"new_password": list(exc.messages)})
         return attrs    
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField()    
