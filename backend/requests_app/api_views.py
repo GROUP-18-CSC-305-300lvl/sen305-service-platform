@@ -5,7 +5,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
-from .models import Category, ServiceRequest
+from .models import Category, ServiceRequest, WorkOrder
 from .permissions import (
     IsAssignedTechnicianOrStaff,
     IsRequestOwnerOrStaff,
@@ -203,13 +203,30 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
         return Response(output.data, status=status.HTTP_201_CREATED)
 
     def get_permissions(self):
-        if self.action in {"assign", "add_internal_comment"}:
+        if self.action in {"assign", "add_internal_comment", "assigned_to_me"}:
             classes = [IsAuthenticated, IsStaffUser]
         elif self.action == "resolve":
             classes = [IsAuthenticated, IsAssignedTechnicianOrStaff]
         else:
             classes = self.permission_classes
         return [permission() for permission in classes]
+
+    @extend_schema(
+        summary="Requests assigned to the current technician",
+        description="Staff only. Returns requests whose work order technician is the signed-in user.",
+        responses={200: ServiceRequestReadSerializer(many=True), 403: STAFF_ONLY},
+    )
+    @action(detail=False, methods=["get"], url_path="assigned-to-me")
+    def assigned_to_me(self, request):
+        assigned_ids = WorkOrder.objects.filter(
+            technician=request.user
+        ).values("service_request_id")
+        queryset = self.filter_queryset(self.get_queryset().filter(id__in=assigned_ids))
+        page = self.paginate_queryset(queryset)
+        serializer = ServiceRequestReadSerializer(
+            page, many=True, context={"request": request}
+        )
+        return self.get_paginated_response(serializer.data)
 
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Category.objects.filter(is_active=True).order_by("name")

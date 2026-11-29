@@ -5,8 +5,13 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
+from django.db import transaction
+from rest_framework_simplejwt.token_blacklist.models import (
+    BlacklistedToken,
+    OutstandingToken,
+)
 
-from .auth_serializers import CurrentUserSerializer, ServiceDeskTokenObtainPairSerializer
+from .auth_serializers import CurrentUserSerializer, ServiceDeskTokenObtainPairSerializer, ChangePasswordSerializer
 from .throttles import LoginRateThrottle
 
 
@@ -39,4 +44,23 @@ class LogoutView(APIView):
                 {"detail": "Refresh token is invalid or already revoked."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return Response(status=status.HTTP_204_NO_CONTENT)    
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        with transaction.atomic():
+            user.set_password(serializer.validated_data["new_password"])
+            user.save(update_fields=["password"])
+            for token in OutstandingToken.objects.filter(user=user):
+                BlacklistedToken.objects.get_or_create(token=token)
+        return Response(
+            {"detail": "Password changed. Sign in again."},
+            status=status.HTTP_200_OK,
+        )        

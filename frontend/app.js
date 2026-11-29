@@ -69,6 +69,7 @@ async function showDashboard() {
     return;
   }
   const user = await userResponse.json();
+  document.querySelector("#assigned-button").hidden = user.role !== "technician";
   document.querySelector("#user-summary").textContent =
     `Signed in as ${user.username} (${user.role})`;
   loginPanel.hidden = true;
@@ -76,9 +77,9 @@ async function showDashboard() {
   await loadRequests();
 }
 
-async function loadRequests() {
+async function loadRequests(path = "/requests/") {
   apiMessage.textContent = "Loading...";
-  const response = await apiFetch("/requests/");
+  const response = await apiFetch(path);
   if (!response.ok) {
     apiMessage.textContent = `Unable to load requests (HTTP ${response.status}).`;
     return;
@@ -99,7 +100,10 @@ async function loadRequests() {
   apiMessage.textContent = `${data.count} request(s) found.`;
 }
 
-document.querySelector("#load-button").addEventListener("click", loadRequests);
+document.querySelector("#load-button").addEventListener("click", () => loadRequests());
+document.querySelector("#assigned-button").addEventListener(
+  "click", () => loadRequests("/requests/assigned-to-me/")
+);
 
 function clearSession() {
   accessToken = null;
