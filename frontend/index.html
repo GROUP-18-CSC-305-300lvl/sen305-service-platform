@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VUA ServiceDesk Client</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+    <h1>VUA ServiceDesk</h1>
+    <section id="login-panel">
+      <h2>Sign in</h2>
+      <form id="login-form">
+        <label>Username <input id="username" required></label>
+        <label>Password <input id="password" type="password" required></label>
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="login-message" role="status"></p>
+    </section>
+    <section id="dashboard" hidden>
+      <header><p id="user-summary"></p><button id="logout-button">Sign out</button></header>
+      <h2>My service requests</h2>
+      <button id="load-button">Reload requests</button>
+      <p id="api-message" role="status"></p>
+      <ul id="request-list"></ul>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
