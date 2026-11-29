@@ -7,6 +7,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("accounts/", include('django.contrib.auth.urls')),
     path("requests/", include('requests_app.urls')),
+    path("api/v1/auth/", include("requests_app.auth_urls")),
     path("api/v1/", include("requests_app.api_urls")),
     path("api-auth/", include("rest_framework.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
